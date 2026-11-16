@@ -321,37 +321,17 @@ class VolvoBatteryMQTTPublisher:
 
     def _enrich_charging_data(self, result: dict, vin: str):
         """
-        Try to get additional charging information from other endpoints
+        Fill in defaults for charging fields the Energy API did not report
 
         Args:
             result: Dictionary to enrich with charging data
             vin: Vehicle identification number
         """
         try:
-            # Try to get engine status (might have charging info)
-            try:
-                self.logger.debug(
-                    "Attempting to get engine status for charging data..."
-                )
-                engine_status = self.client.get_engine_status(vin)
-                print(engine_status)
-                self.logger.debug("Engine status response: %s", engine_status)
+            # No extra API call here: get_engine_status hits the same /energy/v2/.../state
+            # endpoint as get_energy_state and only doubled the Energy API calls.
 
-                # Look for any charging-related fields in engine status
-                # (This is speculative - actual field names may vary)
-                if engine_status and isinstance(engine_status, dict):
-                    for key, value in engine_status.items():
-                        if "charg" in key.lower():
-                            self.logger.debug(
-                                "Found charging-related field in engine status: %s = %s",
-                                key,
-                                value,
-                            )
-
-            except Exception as e:
-                self.logger.debug("Engine status API unavailable: %s", str(e))
-
-            # For now, if we don't have charging status, infer it from battery level and time
+            # If we don't have charging status, infer it from battery level
             if result.get("charging_status") is None:
                 battery_level = result.get("battery_level")
                 if battery_level is not None:
