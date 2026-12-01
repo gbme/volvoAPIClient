@@ -13,17 +13,30 @@ EnvironmentFile={{ app_env_file }}
 ExecStart={{ app_venv }}/bin/python {{ app_current }}/volvo_battery_mqtt.py
 TimeoutStartSec=55
 
-# Hardening: alleen de datamap (tokens) en de logmap zijn schrijfbaar
+# Data en log: systemd maakt de mappen aan, maakt ze van {{ app_user }} en zet ze schrijfbaar.
+StateDirectory={{ app_data | basename }}
+StateDirectoryMode=0700
+LogsDirectory={{ log_dir | basename }}
+LogsDirectoryMode=0750
+UMask=0027
+
+# Hardening: alleen de datamap (tokens) en de logmap zijn schrijfbaar, /home is onzichtbaar
 NoNewPrivileges=true
 PrivateTmp=true
 PrivateDevices=true
 ProtectSystem=strict
-ProtectHome=read-only
+ProtectHome=true
 ProtectKernelTunables=true
 ProtectKernelModules=true
+ProtectKernelLogs=true
 ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
 RestrictSUIDSGID=true
-ReadWritePaths={{ app_data }} {{ log_dir }}
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
 CapabilityBoundingSet=
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 MemoryMax=256M

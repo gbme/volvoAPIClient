@@ -22,6 +22,11 @@
       ansible.builtin.shell: |
         echo "release: $(cat {{ app_current }}/REVISION 2>/dev/null || echo '-')"
         stat -c 'tokens: %U:%G %a %s bytes, gewijzigd %y' {{ app_tokens }} 2>/dev/null || echo "tokens: ontbreekt ({{ app_tokens }})"
+        stat -c 'datamap: %U:%G %a' {{ app_data }} 2>/dev/null || echo "datamap: ontbreekt"
+        stat -c 'logmap: %U:%G %a' {{ log_dir }} 2>/dev/null || echo "logmap: ontbreekt"
+        ok() { if runuser -u {{ app_user }} -- test "$@"; then echo ja; else echo NEE; fi; }
+        echo "als {{ app_user }}: tokens leesbaar $(ok -r {{ app_tokens }}), datamap schrijfbaar $(ok -w {{ app_data }}), config leesbaar $(ok -r {{ app_env_file }}), logmap schrijfbaar $(ok -w {{ log_dir }})"
+        echo "dienst draait als: $(systemctl show {{ app_name }}.service -p User --value)"
       register: files
       changed_when: false
       check_mode: false

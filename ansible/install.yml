@@ -31,10 +31,17 @@
         that: python_version.stdout is version(python_min_version, '>=')
         fail_msg: "python3 {{ python_version.stdout }} is te oud, minimaal {{ python_min_version }}"
 
+    # Eigen gebruiker zonder shell en zonder home in /home. Geen wachtwoord: er wordt
+    # alleen via systemd (User=) en runuser (volvo-authenticate) als deze gebruiker gedraaid.
+    - name: Systeemgroep {{ app_user }}
+      ansible.builtin.group:
+        name: "{{ app_user }}"
+        system: true
+
     - name: Systeemgebruiker {{ app_user }}
-      when: app_user != ansible_user
       ansible.builtin.user:
         name: "{{ app_user }}"
+        group: "{{ app_user }}"
         system: true
         home: "{{ app_data }}"
         create_home: false
@@ -86,9 +93,9 @@
         default: "{{ item.default }}"
         state: absent
       loop:
-        - {path: "{{ log_dir | dirname }}", default: false}
-        - {path: "{{ log_dir }}", default: false}
-        - {path: "{{ log_dir }}", default: true}
+        - {path: "{{ legacy_log_dir | dirname }}", default: false}
+        - {path: "{{ legacy_log_dir }}", default: false}
+        - {path: "{{ legacy_log_dir }}", default: true}
       loop_control: { label: "{{ item.path }}{{ ' (default)' if item.default else '' }}" }
       when: app_user != legacy_app_user and (legacy_user.ansible_facts | default({})).getent_passwd is defined
 
@@ -99,48 +106,15 @@
         remove: false
       when: app_user != legacy_app_user and (legacy_user.ansible_facts | default({})).getent_passwd is defined
 
-    - name: Bestaat de logmap al?
-      ansible.builtin.stat:
-        path: "{{ log_dir }}"
-      register: log_dir_stat
-
-    - name: Logmap {{ log_dir }} aanmaken
+    # Systemd maakt de map ook aan (LogsDirectory=); hier al, zodat volvo-authenticate en
+    # de eerste run hem vinden. Groep app_user, mode 0750: alleen de dienst schrijft.
+    - name: Logmap {{ log_dir }}
       ansible.builtin.file:
         path: "{{ log_dir }}"
         state: directory
-        owner: "{{ log_owner }}"
-        group: "{{ log_owner }}"
-        mode: "0755"
-      when: not log_dir_stat.stat.exists
-
-    - name: Doorgang door de home van {{ log_owner }}
-      when: app_user != log_owner
-      ansible.posix.acl:
-        path: "{{ log_dir | dirname }}"
-        entity: "{{ app_user }}"
-        etype: user
-        permissions: x
-        state: present
-
-    - name: Schrijfrecht in de logmap
-      when: app_user != log_owner
-      ansible.posix.acl:
-        path: "{{ log_dir }}"
-        entity: "{{ app_user }}"
-        etype: user
-        permissions: rwx
-        state: present
-
-    - name: Standaard-ACL in de logmap
-      when: app_user != log_owner
-      ansible.posix.acl:
-        path: "{{ log_dir }}"
-        entity: "{{ item }}"
-        etype: user
-        permissions: rwx
-        default: true
-        state: present
-      loop: ["{{ app_user }}", "{{ log_owner }}"]
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: "0750"
 
     - name: Configmap
       ansible.builtin.file:
