@@ -42,6 +42,7 @@ class VolvoAuth:
     AUTH_BASE_URL = "https://volvoid.eu.volvocars.com"
     AUTH_ENDPOINT = f"{AUTH_BASE_URL}/as/authorization.oauth2"
     TOKEN_ENDPOINT = f"{AUTH_BASE_URL}/as/token.oauth2"
+    TOKEN_TIMEOUT = 30  # seconds, for every call to the token endpoint
 
     def __init__(
         self,
@@ -181,7 +182,9 @@ class VolvoAuth:
             data["code_verifier"] = self._code_verifier
 
         try:
-            response = requests.post(self.TOKEN_ENDPOINT, headers=headers, data=data)
+            response = requests.post(
+                self.TOKEN_ENDPOINT, headers=headers, data=data, timeout=self.TOKEN_TIMEOUT
+            )
             response.raise_for_status()
 
             token_data = response.json()
@@ -238,7 +241,7 @@ class VolvoAuth:
         try:
             self.logger.debug("Making token refresh request to %s", self.TOKEN_ENDPOINT)
             response = requests.post(
-                self.TOKEN_ENDPOINT, headers=headers, data=data, timeout=30
+                self.TOKEN_ENDPOINT, headers=headers, data=data, timeout=self.TOKEN_TIMEOUT
             )
             response.raise_for_status()
 
