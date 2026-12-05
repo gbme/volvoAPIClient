@@ -1,6 +1,17 @@
 ---
 # Configuratie naar de server. Draait bij install én deploy, zodat een gewijzigde
 # instelling of geheim met een gewone deploy meekomt.
+- name: RabbitMQ-wachtwoord uit de sleutelhanger (lokaal)
+  ansible.builtin.set_fact:
+    mqtt_password: "{{ lookup('pipe', 'security find-generic-password -s ' ~ (mqtt_password_keychain_item | quote) ~ ' -w') }}"
+  no_log: true
+
+- name: RabbitMQ-wachtwoord is gezet
+  ansible.builtin.assert:
+    that: mqtt_password is match('^[A-Za-z0-9]{32,}$')
+    quiet: true
+    fail_msg: "Sleutelhangeritem {{ mqtt_password_keychain_item }} ontbreekt of heeft geen geldig wachtwoord (zie infra/docs/secrets.md)"
+
 - name: Omgevingsbestand
   ansible.builtin.template:
     src: templates/volvo.env.j2
@@ -8,4 +19,6 @@
     owner: root
     group: "{{ app_user }}"
     mode: "0640"
+  diff: false
+  no_log: true
   register: env_file

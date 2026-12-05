@@ -69,7 +69,7 @@ class VolvoBatteryMQTTPublisher:
     FRIESLAND_LONGITUDE = 5.837393220057187  # Current Friesland coordinates
     FRIESLAND_RADIUS_METERS = 100  # Radius in meters to consider as "Friesland"
 
-    # RabbitMQ management HTTP API; login from the environment (ansible vault -> env file)
+    # RabbitMQ management HTTP API; login from the environment (env file written by the ansible deploy)
     MQTT_API_URL = os.getenv(
         "VOLVO_MQTT_API_URL",
         "http://192.168.1.200:15672/api/exchanges/gbme_vhost/gbme_exchange/publish",

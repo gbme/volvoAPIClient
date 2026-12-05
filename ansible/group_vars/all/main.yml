@@ -16,6 +16,10 @@ timer_on_calendar: "*:*:00"
 
 # RabbitMQ management-API (publish op gbme_exchange, routing key volvo.car.<VIN>)
 mqtt_api_url: http://192.168.1.200:15672/api/exchanges/gbme_vhost/gbme_exchange/publish
+# Eigen RabbitMQ-account (H7): tag management, alleen write op gbme_exchange en topic
+# ^volvo\.car\.[A-Z0-9]+$. Het wachtwoord leest de deploy uit de sleutelhanger (gemaakt door infra).
+mqtt_user: volvo
+mqtt_password_keychain_item: rabbitmq-volvo
 
 # Logbestand <log_dir>/volvo_battery_mqtt.log, roteert om middernacht; ook in journald (stdout).
 # De map maakt systemd aan (LogsDirectory=), van app_user, mode 0750.

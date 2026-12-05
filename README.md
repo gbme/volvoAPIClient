@@ -406,6 +406,12 @@ ansible/deploy.sh status     # alleen lezen: timer, tokens, rechten van volvo-ap
   config in `/etc/volvo-api-client/volvo.env` (uit de vault `ansible/group_vars/all/vault.yml`,
   wachtwoord in de sleutelhanger: `volvo-api-client-ansible-vault`), log in
   `/var/log/volvo-api-client/volvo_battery_mqtt.log` en `journalctl -u volvo-api-client`.
+- RabbitMQ: de client publiceert `volvo.car.<VIN>` op `gbme_exchange` via de management-API, als
+  eigen account `volvo` (alleen write op `gbme_exchange`, topic `^volvo\.car\.[A-Z0-9]+$`).
+  De gebruiker staat in `ansible/group_vars/all/main.yml` (`mqtt_user`). Het wachtwoord staat niet
+  in de vault: de deploy leest het uit sleutelhangeritem `rabbitmq-volvo`, dat infra maakt en
+  roteert (zie [infra/docs/secrets.md](../../infra/docs/secrets.md#new-secret)). Na een rotatie in
+  infra: hier opnieuw `deploy`.
 - De dienst draait als systeemgebruiker `volvo-api-client` (nologin, geen wachtwoord) met
   `ProtectHome=true`. Na een wijziging van de gebruiker: eerst `install`, niet alleen `deploy`.
 - **Opnieuw inloggen** (log zegt `Token refresh failed`): op de server `volvo-authenticate`.
